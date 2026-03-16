@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🎵 Music Downloader</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 24px;
+      padding: 40px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 1.8rem;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      font-size: 0.9rem;
+      margin-bottom: 32px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input::placeholder { color: rgba(255,255,255,0.4); }
+    input:focus { border-color: #a78bfa; }
+
+    .btn {
+      padding: 14px 22px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn-search {
+      background: #a78bfa;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .btn-search:hover { background: #7c3aed; transform: translateY(-1px); }
+    .btn-search:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Format toggle */
+    .format-toggle {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .format-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 2px solid rgba(255,255,255,0.15);
+      background: transparent;
+      color: rgba(255,255,255,0.6);
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .format-btn.active {
+      border-color: #a78bfa;
+      background: rgba(167,139,250,0.15);
+      color: #a78bfa;
+      font-weight: 600;
+    }
+
+    /* Result card */
+    #result {
+      display: none;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .result-inner {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    #thumbnail {
+      width: 90px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .result-info { flex: 1; min-width: 0; }
+
+    #song-title {
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #song-author {
+      color: rgba(255,255,255,0.5);
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+
+    #song-duration {
+      color: #a78bfa;
+      font-size: 0.82rem;
+    }
+
+    .btn-download {
+      width: 100%;
+      background: linear-gradient(135deg, #7c3aed, #a78bfa);
+      color: #fff;
+      padding: 15px;
+      font-size: 1rem;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn-download:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-download:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Status */
+    #status {
+      text-align: center;
+      font-size: 0.88rem;
+      margin-top: 16px;
+      min-height: 20px;
+      color: rgba(255,255,255,0.6);
+    }
+
+    #status.error { color: #f87171; }
+    #status.success { color: #4ade80; }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .footer {
+      color: rgba(255,255,255,0.25);
+      font-size: 0.75rem;
+      text-align: center;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎵 Music Downloader</h1>
+    <p class="subtitle">Descarga audio o video de YouTube fácilmente</p>
+
+    <div class="input-group">
+      <input type="text" id="url-input" placeholder="Pega aquí el enlace de YouTube..." />
+      <button class="btn btn-search" onclick="fetchInfo()" id="search-btn">Buscar</button>
+    </div>
+
+    <div class="format-toggle">
+      <button class="format-btn active" onclick="setFormat('audio', this)">🎵 Solo Audio (MP3)</button>
+      <button class="format-btn" onclick="setFormat('video', this)">🎬 Video (MP4)</button>
+    </div>
+
+    <div id="result">
+      <div class="result-inner">
+        <img id="thumbnail" src="" alt="Thumbnail" />
+        <div class="result-info">
+          <div id="song-title">—</div>
+          <div id="song-author">—</div>
+          <div id="song-duration">—</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-download" id="download-btn" onclick="startDownload()" style="display:none">
+      ⬇️ Descargar
+    </button>
+
+    <div id="status"></div>
+
+    <p class="footer">Solo para uso personal con contenido libre de derechos.</p>
+  </div>
+
+  <script>
+    let currentFormat = 'audio';
+    let currentUrl = '';
+
+    function setFormat(fmt, btn) {
+      currentFormat = fmt;
+      document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    async function fetchInfo() {
+      const urlInput = document.getElementById('url-input').value.trim();
+      if (!urlInput) return setStatus('⚠️ Pega una URL primero.', 'error');
+
+      currentUrl = urlInput;
+      setStatus('<span class="spinner"></span> Obteniendo información...', '');
+      toggleSearchBtn(true);
+
+      try {
+        const res = await fetch(`/api/info?url=${encodeURIComponent(urlInput)}`);
+        const data = await res.json();
+
+        if (!res.ok) return setStatus('❌ ' + (data.error || 'Error desconocido'), 'error');
+
+        document.getElementById('thumbnail').src = data.thumbnail;
+        document.getElementById('song-title').textContent = data.title;
+        document.getElementById('song-author').textContent = '👤 ' + data.author;
+        document.getElementById('song-duration').textContent = '⏱ ' + data.duration;
+
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('download-btn').style.display = 'block';
+        setStatus('✅ Listo para descargar.', 'success');
+      } catch (err) {
+        setStatus('❌ Error de conexión con el servidor.', 'error');
+      } finally {
+        toggleSearchBtn(false);
+      }
+    }
+
+    function startDownload() {
+      if (!currentUrl) return;
+      const btn = document.getElementById('download-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Descargando...';
+      setStatus('Iniciando descarga... Puede tardar unos segundos.', '');
+
+      const link = document.createElement('a');
+      link.href = `/api/download?url=${encodeURIComponent(currentUrl)}&format=${currentFormat}`;
+      link.click();
+
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = '⬇️ Descargar';
+        setStatus('✅ Descarga iniciada en tu navegador.', 'success');
+      }, 3000);
+    }
+
+    function setStatus(msg, type) {
+      const el = document.getElementById('status');
+      el.innerHTML = msg;
+      el.className = type;
+    }
+
+    function toggleSearchBtn(loading) {
+      const btn = document.getElementById('search-btn');
+      btn.disabled = loading;
+      btn.textContent = loading ? '...' : 'Buscar';
+    }
+
+    // Enter key support
+    document.getElementById('url-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') fetchInfo();
+    });
+  </script>
+</body>
+</html>
